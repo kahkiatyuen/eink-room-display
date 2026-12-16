@@ -1,0 +1,6 @@
+{% for key, label, help in fields %}
+<label class="block text-sm">{{ label }}
+  <input name="cfg_{{ key }}" value="{{ config.get(key, '') }}" class="mt-1 w-full border rounded px-2 py-1">
+  <span class="text-xs text-slate-500">{{ help }}</span>
+</label>
+{% endfor %}

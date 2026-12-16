@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<div class="min-h-screen flex items-center justify-center">
+  <form method="post" action="/admin/login" class="bg-white shadow rounded p-6 w-80 space-y-4">
+    <h1 class="text-lg font-semibold">Room displays admin</h1>
+    {% if error %}<p class="text-sm text-red-600">{{ error }}</p>{% endif %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="block text-sm">Username<input name="username" autocomplete="username" class="mt-1 w-full border rounded px-2 py-1"></label>
+    <label class="block text-sm">Password<input type="password" name="password" autocomplete="current-password" class="mt-1 w-full border rounded px-2 py-1"></label>
+    <button class="w-full bg-slate-900 text-white rounded py-2">Sign in</button>
+  </form>
+</div>
+{% endblock %}

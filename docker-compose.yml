@@ -1,0 +1,34 @@
+# Development and on-prem: `docker compose up -d`, then open http://localhost:8000
+# On a VPS with a domain, add the HTTPS proxy: see docker-compose.vps.yml
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rooms
+      POSTGRES_USER: rooms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rooms-dev-password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rooms -d rooms"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://rooms:${POSTGRES_PASSWORD:-rooms-dev-password}@db:5432/rooms
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      - appdata:/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  appdata:

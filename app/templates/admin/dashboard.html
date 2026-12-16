@@ -1,0 +1,61 @@
+{% extends "admin/_layout.html" %}
+{% block content %}
+<section class="bg-white rounded shadow p-4">
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="font-semibold">Rooms</h2>
+    <a href="/admin/rooms/new" class="text-sm bg-slate-900 text-white rounded px-3 py-1">Add room</a>
+  </div>
+  {% if rooms %}
+  <table class="w-full text-sm">
+    <thead class="text-left text-slate-500"><tr><th class="py-1">Room</th><th>Source</th><th>Now</th><th>Screens</th><th>Sync</th></tr></thead>
+    <tbody>
+    {% for r in rooms %}{% set s = states[r.id] %}
+      <tr class="border-t">
+        <td class="py-2"><a class="underline" href="/admin/rooms/{{ r.id }}">{{ r.name }}</a><div class="text-xs text-slate-500">{{ r.location }}</div></td>
+        <td>{{ labels[r.source_type] }}</td>
+        <td>{% if s.busy %}<span class="font-medium">In use</span> until {{ s.current.end.strftime('%H:%M') }}{% else %}Free{% if s.free_until %} until {{ s.free_until.strftime('%H:%M') }}{% endif %}{% endif %}</td>
+        <td>{{ r.devices|length }}</td>
+        <td>{% if r.source_type == 'builtin' %}–{% elif r.sync_error %}<span class="text-red-600" title="{{ r.sync_error }}">Failing</span>{% else %}{{ r.last_synced_at|ago }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="text-sm text-slate-500">No rooms yet. Add one to start.</p>{% endif %}
+</section>
+
+<section class="bg-white rounded shadow p-4">
+  <h2 class="font-semibold mb-3">Screens</h2>
+  <form method="post" action="/admin/pair" class="flex flex-wrap gap-2 items-end mb-4 text-sm">
+    <label>Pairing code<input name="code" required class="block border rounded px-2 py-1 uppercase w-32" placeholder="ABC234"></label>
+    <label>Room<select name="room_id" required class="block border rounded px-2 py-1">{% for r in rooms %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></label>
+    <button class="bg-slate-900 text-white rounded px-3 py-1" {% if not rooms %}disabled{% endif %}>Pair screen</button>
+  </form>
+  {% if devices %}
+  <table class="w-full text-sm">
+    <thead class="text-left text-slate-500"><tr><th class="py-1">Screen</th><th>Room</th><th>Battery</th><th>Wi-Fi</th><th>Last check-in</th></tr></thead>
+    <tbody>
+    {% for d in devices %}
+      {% set offline = d.last_seen_at is none or as_utc(d.last_seen_at) < offline_before %}
+      <tr class="border-t">
+        <td class="py-2"><a class="underline" href="/admin/devices/{{ d.id }}">{{ d.name or d.mac }}</a>{% if not d.room %} <span class="text-xs bg-amber-100 rounded px-1">code {{ d.friendly_id }}</span>{% endif %}</td>
+        <td>{{ d.room.name if d.room else 'Not paired' }}</td>
+        <td>{% if d.battery_percent is not none %}<span class="{{ 'text-red-600 font-medium' if d.battery_percent < low_battery }}">{{ d.battery_percent }}%</span>{% else %}–{% endif %}</td>
+        <td>{{ d.rssi ~ ' dBm' if d.rssi else '–' }}</td>
+        <td class="{{ 'text-red-600' if offline }}">{{ d.last_seen_at|ago }}{% if offline %} (offline){% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="text-sm text-slate-500">No screens have checked in yet. Point a screen at this server and it will show a pairing code.</p>{% endif %}
+</section>
+
+<section class="bg-white rounded shadow p-4">
+  <h2 class="font-semibold mb-2">Import a timetable for many rooms</h2>
+  <p class="text-sm text-slate-500 mb-2">CSV with a <code>room</code> column. Rows that name an unknown room stop the whole import.</p>
+  <form method="post" action="/admin/import" enctype="multipart/form-data" class="flex flex-wrap gap-3 items-center text-sm">
+    <input type="file" name="file" accept=".csv" required>
+    <label><input type="checkbox" name="replace" value="true"> Replace earlier imports</label>
+    <button class="bg-slate-900 text-white rounded px-3 py-1">Import</button>
+  </form>
+</section>
+{% endblock %}

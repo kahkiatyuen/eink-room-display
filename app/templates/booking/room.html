@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Book {{ room.name }}{% endblock %}
+{% block body %}
+<main class="max-w-md mx-auto p-4 space-y-4">
+  <header>
+    <h1 class="text-2xl font-semibold">{{ room.name }}</h1>
+    <p class="text-sm text-slate-500">{{ room.location }}</p>
+    <p class="mt-2 font-medium">{% if state.busy %}In use until {{ state.current.end.strftime('%H:%M') }}{% else %}Free{% if state.free_until %} until {{ state.free_until.strftime('%H:%M') }}{% else %} for the rest of the day{% endif %}{% endif %}</p>
+  </header>
+  {% if done %}<div class="rounded bg-green-50 border border-green-200 px-3 py-2 text-sm">Booked from {{ done }}. The door screen updates within a few minutes.</div>{% endif %}
+  {% if error %}<div class="rounded bg-red-50 border border-red-200 px-3 py-2 text-sm">{{ error }}</div>{% endif %}
+
+  <form method="get" class="text-sm">
+    <select name="day" onchange="this.form.submit()" class="border rounded px-2 py-1">
+      {% for d in days %}<option value="{{ d.isoformat() }}" {{ 'selected' if d == day }}>{{ d.strftime('%a %d %b') }}</option>{% endfor %}
+    </select>
+  </form>
+  <section class="bg-white rounded shadow">
+    {% for b in bookings %}
+      <div class="border-b last:border-0 px-3 py-2 text-sm"><span class="font-medium">{{ b.start|local('%H:%M') }}–{{ b.end|local('%H:%M') }}</span> {{ b.title }}</div>
+    {% else %}<p class="px-3 py-2 text-sm text-slate-500">Nothing booked.</p>{% endfor %}
+  </section>
+
+  {% if room.accepts_bookings %}
+  <form method="post" class="bg-white rounded shadow p-4 space-y-3 text-sm">
+    <h2 class="font-semibold">Book this room</h2>
+    <input type="hidden" name="day" value="{{ day.isoformat() }}">
+    <div class="flex gap-2">
+      <label class="flex-1">Start<input type="time" name="start" step="300" required value="{{ default_start }}" class="block w-full border rounded px-2 py-2"></label>
+      <label class="flex-1">For<select name="minutes" class="block w-full border rounded px-2 py-2">{% for m in durations %}<option value="{{ m }}" {{ 'selected' if m == 30 }}>{{ m }} min</option>{% endfor %}</select></label>
+    </div>
+    <label class="block">Your name<input name="name" required maxlength="200" class="block w-full border rounded px-2 py-2"></label>
+    <label class="block">What for (optional)<input name="title" maxlength="300" class="block w-full border rounded px-2 py-2"></label>
+    <button class="w-full bg-slate-900 text-white rounded py-2">Book</button>
+  </form>
+  {% else %}
+  <p class="text-sm text-slate-500">This room is booked through its own calendar.</p>
+  {% endif %}
+</main>
+{% endblock %}
