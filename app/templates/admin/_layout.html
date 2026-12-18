@@ -2,7 +2,10 @@
 {% block body %}
 <header class="bg-white border-b">
   <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-    <a href="/admin" class="font-semibold">Room displays</a>
+    <a href="/admin" class="flex items-center gap-3">
+      <img src="/brand/logo" alt="{{ brand_name }}" class="h-8 w-auto">
+      <span class="border-l pl-3 font-semibold text-slate-700">Room displays</span>
+    </a>
     <form method="post" action="/admin/logout"><button class="text-sm text-slate-500 hover:text-slate-900">Sign out</button></form>
   </div>
 </header>

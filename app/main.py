@@ -1,10 +1,11 @@
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.admin.routes import router as admin_router
@@ -54,6 +55,11 @@ def create_app() -> FastAPI:
     app.include_router(device_router)
     app.include_router(admin_router)
     app.include_router(booking_router)
+
+    @app.get("/brand/logo", include_in_schema=False)
+    def logo():
+        path = settings.logo_path or str(Path(__file__).parent / "static" / "logo.png")
+        return FileResponse(path, headers={"Cache-Control": "public, max-age=3600"})
 
     @app.get("/", include_in_schema=False)
     def root():

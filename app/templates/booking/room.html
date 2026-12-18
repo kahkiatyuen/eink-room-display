@@ -3,6 +3,7 @@
 {% block body %}
 <main class="max-w-md mx-auto p-4 space-y-4">
   <header>
+    <img src="/brand/logo" alt="{{ brand_name }}" class="h-8 w-auto mb-4">
     <h1 class="text-2xl font-semibold">{{ room.name }}</h1>
     <p class="text-sm text-slate-500">{{ room.location }}</p>
     <p class="mt-2 font-medium">{% if state.busy %}In use until {{ state.current.end.strftime('%H:%M') }}{% else %}Free{% if state.free_until %} until {{ state.free_until.strftime('%H:%M') }}{% else %} for the rest of the day{% endif %}{% endif %}</p>

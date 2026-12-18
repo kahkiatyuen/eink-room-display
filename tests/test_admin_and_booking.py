@@ -65,3 +65,9 @@ def test_booking_refused_for_external_calendar(client, db, settings):
     tomorrow = (datetime.now(settings.tz) + timedelta(days=1)).date().isoformat()
     r = client.post("/book/board", data={"day": tomorrow, "start": "10:00", "minutes": "30", "name": "A"})
     assert r.status_code == 400
+
+
+def test_logo_served_and_shown_on_login(client):
+    r = client.get("/brand/logo")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+    assert 'src="/brand/logo"' in client.get("/admin/login").text

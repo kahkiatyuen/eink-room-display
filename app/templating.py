@@ -28,5 +28,6 @@ def ago(dt: datetime | None) -> str:
     return f"{int(secs // 86400)} days ago"
 
 
+templates.env.globals["brand_name"] = get_settings().brand_name
 templates.env.filters["local"] = local
 templates.env.filters["ago"] = ago

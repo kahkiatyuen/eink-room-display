@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     admin_password: str = "change-me"
     secret_key: str = "dev-secret-change-me"
 
+    # Branding on the admin and booking pages. LOGO_PATH can point at another PNG or SVG file.
+    brand_name: str = "GS System Pte Ltd"
+    logo_path: str = ""
+
     timezone: str = "Asia/Singapore"
     # Working hours in which devices wake regularly; outside them they sleep until the next start.
     day_start_hour: int = 7
