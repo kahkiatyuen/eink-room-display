@@ -1,0 +1,53 @@
+{% extends "admin/_layout.html" %}
+{% block content %}
+<section class="bg-white rounded shadow p-4">
+  <h2 class="font-semibold mb-1">Backup schedule</h2>
+  <p class="text-sm text-slate-500 mb-3">Backs up rooms, screens, bookings and settings. Older scheduled backups are deleted once there are more than you keep; manual backups stay until you delete them.</p>
+  <form method="post" action="/admin/backups/schedule" class="flex flex-wrap gap-3 items-end text-sm">
+    <label>How often<select name="frequency" class="block border rounded px-2 py-1">
+      {% for key, label in frequencies.items() %}<option value="{{ key }}" {{ 'selected' if schedule.frequency == key }}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <label>At<select name="hour" class="block border rounded px-2 py-1">
+      {% for h in range(24) %}<option value="{{ h }}" {{ 'selected' if schedule.hour == h }}>{{ '%02d:00'|format(h) }}</option>{% endfor %}
+    </select></label>
+    <label>Keep the last<input type="number" name="keep" min="1" max="365" value="{{ schedule.keep }}" class="block border rounded px-2 py-1 w-24"></label>
+    <button class="bg-slate-900 text-white rounded px-3 py-1">Save</button>
+  </form>
+</section>
+
+<section class="bg-white rounded shadow p-4">
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="font-semibold">Backups on this server</h2>
+    <form method="post" action="/admin/backups/now"><button class="text-sm bg-slate-900 text-white rounded px-3 py-1">Back up now</button></form>
+  </div>
+  {% if files %}
+  <table class="w-full text-sm">
+    <thead class="text-left text-slate-500"><tr><th class="py-1">Taken</th><th>Type</th><th>Size</th><th></th></tr></thead>
+    <tbody>
+    {% for f in files %}
+      <tr class="border-t">
+        <td class="py-2">{{ f.created|local('%a %d %b %Y %H:%M') }}</td>
+        <td>{{ {'auto': 'Scheduled', 'manual': 'Manual', 'pre-restore': 'Before a restore'}[f.kind] }}</td>
+        <td>{{ (f.size / 1024)|round(1) }} KB</td>
+        <td class="text-right whitespace-nowrap">
+          <a href="/admin/backups/{{ f.name }}" class="underline mr-3">Download</a>
+          <form method="post" action="/admin/backups/{{ f.name }}/restore" class="inline" onsubmit="return confirm('Replace all current rooms, screens and bookings with this backup? The current data is backed up first.')"><button class="text-amber-700 mr-3">Restore</button></form>
+          <form method="post" action="/admin/backups/{{ f.name }}/delete" class="inline" onsubmit="return confirm('Delete this backup file?')"><button class="text-red-700">Delete</button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="text-sm text-slate-500">No backups yet.</p>{% endif %}
+</section>
+
+<section class="bg-white rounded shadow p-4">
+  <h2 class="font-semibold mb-1">Restore from a downloaded file</h2>
+  <p class="text-sm text-slate-500 mb-3">Use this to move to a new server or recover from a backup you kept elsewhere. Everything currently on this server is replaced, after a safety backup.</p>
+  <form method="post" action="/admin/backups/upload-restore" enctype="multipart/form-data" class="flex flex-wrap gap-3 items-center text-sm"
+        onsubmit="return confirm('Replace all current rooms, screens and bookings with this file?')">
+    <input type="file" name="file" accept=".gz,.json" required>
+    <button class="bg-amber-700 text-white rounded px-3 py-1">Restore</button>
+  </form>
+</section>
+{% endblock %}

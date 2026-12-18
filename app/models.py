@@ -105,6 +105,15 @@ class Device(Base):
     room: Mapped[Room | None] = relationship(back_populates="devices")
 
 
+class AppSetting(Base):
+    """Settings changed from the admin pages, such as the backup schedule."""
+
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
 class DeviceLog(Base):
     __tablename__ = "device_logs"
 

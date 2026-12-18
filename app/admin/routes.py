@@ -2,10 +2,11 @@ import re
 from datetime import datetime, time, timedelta, timezone
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app import backup
 from app.auth import check_credentials, require_admin
 from app.config import Settings, get_settings
 from app.db import get_db
@@ -354,3 +355,81 @@ def stats(user=Admin, db: Session = Depends(get_db)):
         "devices": db.scalar(select(func.count(Device.id))),
         "bookings": db.scalar(select(func.count(Booking.id))),
     }
+
+
+# --- backups -------------------------------------------------------------------------
+
+
+@router.get("/backups", response_class=HTMLResponse)
+def backups_page(request: Request, user=Admin, db: Session = Depends(get_db),
+                 settings: Settings = Depends(get_settings)):
+    return templates.TemplateResponse(
+        request,
+        "admin/backups.html",
+        {
+            "schedule": backup.get_schedule(db),
+            "frequencies": backup.FREQUENCIES,
+            "files": backup.list_backups(settings),
+            "message": request.query_params.get("msg"),
+        },
+    )
+
+
+@router.post("/backups/schedule")
+def backups_schedule(frequency: str = Form(...), hour: int = Form(...), keep: int = Form(...), user=Admin,
+                     db: Session = Depends(get_db)):
+    try:
+        backup.save_schedule(db, frequency, hour, keep)
+    except backup.BackupError as exc:
+        return _redirect(f"/admin/backups?msg={exc}")
+    return _redirect("/admin/backups?msg=Backup+schedule+saved")
+
+
+@router.post("/backups/now")
+def backups_now(user=Admin, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    f = backup.create_backup(db, settings, kind="manual")
+    return _redirect(f"/admin/backups?msg=Backup+{f.name}+created")
+
+
+@router.get("/backups/{name}")
+def backups_download(name: str, user=Admin, settings: Settings = Depends(get_settings)):
+    try:
+        path = backup.backup_path(settings, name)
+    except backup.BackupError:
+        return Response(status_code=404)
+    return FileResponse(path, media_type="application/gzip", filename=name)
+
+
+@router.post("/backups/{name}/delete")
+def backups_delete(name: str, user=Admin, settings: Settings = Depends(get_settings)):
+    try:
+        backup.delete_backup(settings, name)
+    except backup.BackupError as exc:
+        return _redirect(f"/admin/backups?msg={exc}")
+    return _redirect("/admin/backups?msg=Backup+deleted")
+
+
+def _restore_msg(counts: dict[str, int]) -> str:
+    return (f"Restored {counts.get('rooms', 0)} rooms, {counts.get('devices', 0)} screens and "
+            f"{counts.get('bookings', 0)} bookings. The previous data was saved as a pre-restore backup.")
+
+
+@router.post("/backups/{name}/restore")
+def backups_restore(name: str, user=Admin, db: Session = Depends(get_db),
+                    settings: Settings = Depends(get_settings)):
+    try:
+        with open(backup.backup_path(settings, name), "rb") as f:
+            counts = backup.restore(db, settings, backup.read_backup(f.read()))
+    except backup.BackupError as exc:
+        return _redirect(f"/admin/backups?msg={exc}")
+    return _redirect(f"/admin/backups?msg={_restore_msg(counts)}")
+
+
+@router.post("/backups/upload-restore")
+async def backups_upload_restore(file: UploadFile = File(...), user=Admin, db: Session = Depends(get_db),
+                                 settings: Settings = Depends(get_settings)):
+    try:
+        counts = backup.restore(db, settings, backup.read_backup(await file.read()))
+    except backup.BackupError as exc:
+        return _redirect(f"/admin/backups?msg={exc}")
+    return _redirect(f"/admin/backups?msg={_restore_msg(counts)}")

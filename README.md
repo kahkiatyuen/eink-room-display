@@ -79,6 +79,26 @@ lab-1,2027-01-07,14:00,15:00,Parent meeting,Ms Tan,,
 page. `date` rows happen once; `day` rows (Mon to Sun) repeat weekly between `from` and `until`
 (default: from today for 13 weeks). If any row has an error, nothing is imported.
 
+## Backups
+
+Open **Backups** in the admin header to choose how often the server backs itself up (off, daily, weekly
+on Mondays, or monthly on the 1st), at what hour, and how many scheduled backups to keep. You can also
+back up on demand, download any backup, and restore one, either from the list or by uploading a file you
+kept elsewhere. A restore first saves the current data as a "before a restore" backup, so it can be undone.
+
+Backups are gzipped JSON files covering rooms, screens, bookings and settings. The format is the same for
+PostgreSQL and SQLite, so a backup from a VPS restores on a Windows PC and the other way round. Rendered
+screen images are not included because the server redraws them.
+
+Backup files live in the `appdata` Docker volume under `/data/backups`. Keep copies off the server too:
+download them from the admin page, or copy them all at once with
+
+```bash
+docker compose cp app:/data/backups ./backups
+```
+
+On a VPS, also turn on the provider's disk snapshots if they offer them.
+
 ## Settings
 
 All settings are environment variables; see [.env.example](.env.example). The main ones:

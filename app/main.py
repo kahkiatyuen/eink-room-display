@@ -10,6 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.admin.routes import router as admin_router
 from app.api.device import router as device_router
+from app.backup import run_scheduled
 from app.auth import LoginRequired, login_redirect
 from app.booking.routes import router as booking_router
 from app.config import get_settings
@@ -33,6 +34,9 @@ async def lifespan(app: FastAPI):
                           args=[SessionLocal, settings], id="sync", next_run_time=None, max_instances=1,
                           coalesce=True)
         scheduler.add_job(prune_images, "interval", hours=6, id="prune")
+        # Checks every 10 minutes whether the backup schedule set on the admin page is due.
+        scheduler.add_job(run_scheduled, "interval", minutes=10, args=[SessionLocal, settings], id="backup",
+                          max_instances=1, coalesce=True)
         scheduler.start()
         # First sync shortly after start, without blocking startup.
         scheduler.modify_job("sync", next_run_time=datetime.now(settings.tz))

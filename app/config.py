@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     brand_name: str = "GS System Pte Ltd"
     logo_path: str = ""
 
+    # Where backup files go. Empty means DATA_DIR/backups.
+    backup_dir: str = ""
+
     timezone: str = "Asia/Singapore"
     # Working hours in which devices wake regularly; outside them they sleep until the next start.
     day_start_hour: int = 7
