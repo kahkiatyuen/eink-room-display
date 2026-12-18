@@ -1,0 +1,24 @@
+{% extends "admin/_layout.html" %}
+{% block content %}
+<form method="post" class="bg-white rounded shadow p-4 space-y-4 max-w-xl">
+  <h2 class="font-semibold">{{ 'Edit ' ~ room.name if room and room.id else 'Add room' }}</h2>
+  {% if error %}<p class="text-sm text-red-600">{{ error }}</p>{% endif %}
+  <label class="block text-sm">Name<input name="name" required value="{{ room.name if room else '' }}" class="mt-1 w-full border rounded px-2 py-1"></label>
+  <label class="block text-sm">Short code<input name="slug" value="{{ room.slug if room else '' }}" class="mt-1 w-full border rounded px-2 py-1" placeholder="made from the name if empty"><span class="text-xs text-slate-500">Used in the booking link and in CSV imports</span></label>
+  <label class="block text-sm">Location<input name="location" value="{{ room.location if room else '' }}" class="mt-1 w-full border rounded px-2 py-1" placeholder="Level 3, east wing"></label>
+  <label class="block text-sm">Calendar source
+    <select name="source_type" class="mt-1 w-full border rounded px-2 py-1"
+            hx-get="/admin/rooms/source-fields" hx-target="#source-fields" hx-trigger="change">
+      {% for key, label in labels.items() %}<option value="{{ key }}" {{ 'selected' if room and room.source_type == key }}>{{ label }}</option>{% endfor %}
+    </select>
+  </label>
+  <div id="source-fields" class="space-y-3">
+    {% with fields = fields[room.source_type if room else 'builtin'], config = (room.source_config if room else {}) or {} %}{% include "admin/_source_fields.html" %}{% endwith %}
+  </div>
+  <label class="block text-sm"><input type="checkbox" name="booking_enabled" {{ 'checked' if not room or room.booking_enabled }}> Allow booking from the QR code (built-in scheduler only)</label>
+  <div class="flex gap-2">
+    <button class="bg-slate-900 text-white rounded px-3 py-1">Save</button>
+    <a href="{{ '/admin/rooms/' ~ room.id if room and room.id else '/admin' }}" class="px-3 py-1">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "admin/_layout.html" %}
+{% block content %}
+<div class="flex items-start justify-between">
+  <div>
+    <h1 class="text-xl font-semibold">{{ room.name }}</h1>
+    <p class="text-sm text-slate-500">{{ room.location }} · {{ labels[room.source_type] }}{% if room.accepts_bookings %} · <a class="underline" href="/book/{{ room.slug }}">booking page</a>{% endif %}</p>
+    {% if room.sync_error %}<p class="text-sm text-red-600 mt-1">Last sync failed: {{ room.sync_error }}</p>{% endif %}
+  </div>
+  <div class="flex gap-2 text-sm">
+    {% if room.source_type != 'builtin' %}<form method="post" action="/admin/rooms/{{ room.id }}/sync"><button class="border rounded px-3 py-1">Sync now</button></form>{% endif %}
+    <a href="/admin/rooms/{{ room.id }}/edit" class="border rounded px-3 py-1">Edit</a>
+    <form method="post" action="/admin/rooms/{{ room.id }}/delete" onsubmit="return confirm('Delete this room and its bookings?')"><button class="border border-red-300 text-red-700 rounded px-3 py-1">Delete</button></form>
+  </div>
+</div>
+
+<section class="bg-white rounded shadow p-4">
+  <h2 class="font-semibold mb-2">Screen preview</h2>
+  <img src="/admin/rooms/{{ room.id }}/preview.png?t={{ now_ts }}" alt="Preview of the room screen" class="border max-w-full" width="800" height="480">
+</section>
+
+<section class="bg-white rounded shadow p-4">
+  <h2 class="font-semibold mb-2">Next 14 days</h2>
+  {% if bookings %}
+  <table class="w-full text-sm">
+    <thead class="text-left text-slate-500"><tr><th class="py-1">When</th><th>Title</th><th>Organizer</th><th>From</th><th></th></tr></thead>
+    <tbody>
+    {% for b in bookings %}
+      <tr class="border-t">
+        <td class="py-1">{{ b.start|local('%a %d %b %H:%M') }}–{{ b.end|local('%H:%M') }}</td>
+        <td>{{ b.title }}</td><td>{{ b.organizer }}</td><td>{{ b.origin }}</td>
+        <td class="text-right">{% if b.origin != 'sync' %}<form method="post" action="/admin/bookings/{{ b.id }}/delete"><button class="text-red-700 text-xs">Delete</button></form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="text-sm text-slate-500">Nothing booked.</p>{% endif %}
+</section>
+
+{% if room.source_type == 'builtin' %}
+<section class="grid md:grid-cols-2 gap-6">
+  <form method="post" action="/admin/rooms/{{ room.id }}/bookings" class="bg-white rounded shadow p-4 space-y-2 text-sm">
+    <h2 class="font-semibold">Add a booking</h2>
+    <input name="title" placeholder="Title" class="w-full border rounded px-2 py-1">
+    <input name="organizer" placeholder="Organizer" class="w-full border rounded px-2 py-1">
+    <div class="flex gap-2"><input type="date" name="day" required class="border rounded px-2 py-1"><input type="time" name="start" required class="border rounded px-2 py-1"><input type="time" name="end" required class="border rounded px-2 py-1"></div>
+    <button class="bg-slate-900 text-white rounded px-3 py-1">Add</button>
+  </form>
+  <form method="post" action="/admin/rooms/{{ room.id }}/import" enctype="multipart/form-data" class="bg-white rounded shadow p-4 space-y-2 text-sm">
+    <h2 class="font-semibold">Import CSV or iCal file</h2>
+    <pre class="text-xs whitespace-pre-wrap text-slate-500">{{ csv_help }}</pre>
+    <input type="file" name="file" accept=".csv,.ics" required>
+    <label class="block"><input type="checkbox" name="replace" value="true"> Replace earlier imports for this room</label>
+    <button class="bg-slate-900 text-white rounded px-3 py-1">Import</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

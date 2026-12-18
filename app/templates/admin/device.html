@@ -1,0 +1,28 @@
+{% extends "admin/_layout.html" %}
+{% block content %}
+<section class="bg-white rounded shadow p-4 space-y-3">
+  <h1 class="text-xl font-semibold">{{ device.name or device.mac }}</h1>
+  <dl class="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
+    <div><dt class="text-slate-500">MAC</dt><dd>{{ device.mac }}</dd></div>
+    <div><dt class="text-slate-500">Pairing code</dt><dd>{{ device.friendly_id }}</dd></div>
+    <div><dt class="text-slate-500">Model / firmware</dt><dd>{{ device.model or '–' }} / {{ device.firmware_version or '–' }}</dd></div>
+    <div><dt class="text-slate-500">Screen</dt><dd>{{ device.width }}×{{ device.height }}</dd></div>
+    <div><dt class="text-slate-500">Battery</dt><dd>{{ device.battery_percent ~ '%' if device.battery_percent is not none else '–' }}{% if device.battery_voltage %} ({{ '%.2f'|format(device.battery_voltage) }} V){% endif %}</dd></div>
+    <div><dt class="text-slate-500">Wi-Fi signal</dt><dd>{{ device.rssi ~ ' dBm' if device.rssi else '–' }}</dd></div>
+    <div><dt class="text-slate-500">Last check-in</dt><dd>{{ device.last_seen_at|local }}</dd></div>
+  </dl>
+  <form method="post" action="/admin/devices/{{ device.id }}" class="flex flex-wrap gap-2 items-end text-sm">
+    <label>Name<input name="name" value="{{ device.name }}" class="block border rounded px-2 py-1"></label>
+    <label>Room<select name="room_id" class="block border rounded px-2 py-1"><option value="">Not paired</option>{% for r in rooms %}<option value="{{ r.id }}" {{ 'selected' if device.room_id == r.id }}>{{ r.name }}</option>{% endfor %}</select></label>
+    <button class="bg-slate-900 text-white rounded px-3 py-1">Save</button>
+  </form>
+  <form method="post" action="/admin/devices/{{ device.id }}/delete" onsubmit="return confirm('Remove this screen?')"><button class="text-sm text-red-700">Remove screen</button></form>
+</section>
+{% if device.last_image %}
+<section class="bg-white rounded shadow p-4"><h2 class="font-semibold mb-2">Last image sent</h2><img src="/images/{{ device.last_image }}.png" alt="Last image sent to this screen" class="border max-w-full"></section>
+{% endif %}
+<section class="bg-white rounded shadow p-4">
+  <h2 class="font-semibold mb-2">Recent device logs</h2>
+  {% for l in logs %}<pre class="text-xs border-t py-1 whitespace-pre-wrap">{{ l.created_at|local }} {{ l.body[:500] }}</pre>{% else %}<p class="text-sm text-slate-500">None yet.</p>{% endfor %}
+</section>
+{% endblock %}
